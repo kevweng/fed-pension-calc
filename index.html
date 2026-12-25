@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FERS Pension Calculator · 联邦退休金计算器</title>
+<style>
+  :root { --bg:#0f172a; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+          --brand:#1d4ed8; --brand2:#0ea5e9; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+         background:linear-gradient(160deg,#0f172a,#1e3a8a 60%,#0369a1); color:var(--ink); min-height:100vh; }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 16px 40px; }
+  header { color:#fff; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+  h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; opacity:.8; font-size:14px; }
+  .lang { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px;
+          padding:6px 12px; cursor:pointer; font-size:14px; white-space:nowrap; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border-radius:14px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 6px; }
+  label small { font-weight:400; color:var(--muted); }
+  input, select { width:100%; padding:10px 12px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; }
+  input:focus, select:focus { outline:2px solid var(--brand2); background:#fff; }
+  .cats { display:grid; gap:8px; }
+  .cat { display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; font-size:14px; margin:0; font-weight:500; }
+  .cat input { width:auto; margin:0; }
+  .cat.on { border-color:var(--brand); background:#eff6ff; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  details { margin-top:14px; border-top:1px dashed var(--line); padding-top:10px; }
+  summary { cursor:pointer; font-size:14px; color:var(--brand); font-weight:600; }
+  .chk { display:flex; gap:8px; align-items:flex-start; font-weight:400; font-size:13px; }
+  .chk input { width:auto; margin-top:2px; }
+  .btns { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  button.b { flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:#f1f5f9; cursor:pointer; font-size:14px; }
+  button.b.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .big { background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; border-radius:12px; padding:18px; text-align:center; }
+  .big .lbl { font-size:13px; opacity:.9; } .big .amt { font-size:38px; font-weight:800; margin:4px 0; letter-spacing:-.5px; }
+  .big .sub { font-size:15px; } .big .sub b { font-size:20px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .stat { background:#f8fafc; border-radius:10px; padding:8px; text-align:center; }
+  .stat .k { font-size:11px; color:var(--muted); } .stat .v { font-size:14px; font-weight:700; margin-top:2px; }
+  .msg { border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5; margin:8px 0; }
+  .msg.ok { background:#f0fdf4; color:var(--ok); } .msg.warn { background:#fffbeb; color:var(--warn); }
+  .msg.bad { background:#fef2f2; color:var(--bad); } .msg.info { background:#f1f5f9; color:#334155; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  th, td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  tr.total td { font-weight:800; border-bottom:none; border-top:2px solid var(--ink); }
+  tr.minus td { color:var(--bad); }
+  h3 { margin:16px 0 4px; font-size:14px; }
+  .empty { text-align:center; color:var(--muted); padding:50px 10px; font-size:14px; }
+  .notes { color:rgba(255,255,255,.75); font-size:12px; line-height:1.6; margin-top:18px; }
+  .notes li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+    <button class="lang" id="langBtn">EN</button>
+  </header>
+
+  <div class="grid">
+    <form class="card" id="form" autocomplete="off" onsubmit="return false">
+      <label data-i="category"></label>
+      <div class="cats">
+        <label class="cat"><input type="radio" name="category" value="regular" checked><span data-i="cat_regular"></span></label>
+        <label class="cat"><input type="radio" name="category" value="leo"><span data-i="cat_leo"></span></label>
+        <label class="cat"><input type="radio" name="category" value="cbpo"><span data-i="cat_cbpo"></span></label>
+      </div>
+
+      <div class="row2">
+        <div><label for="start" data-i="start"></label><input type="date" id="start" name="start"></div>
+        <div><label for="end" data-i="end"></label><input type="date" id="end" name="end"></div>
+      </div>
+      <label for="birth"><span data-i="birth"></span> <small data-i="birth_hint"></small></label>
+      <input type="date" id="birth" name="birth">
+      <label for="high3"><span data-i="high3"></span> <small data-i="high3_hint"></small></label>
+      <input type="number" id="high3" name="high3" inputmode="decimal" min="0" step="100" placeholder="95000">
+
+      <details id="adv">
+        <summary data-i="advanced"></summary>
+        <label data-i="other"></label>
+        <div class="row2">
+          <input type="number" name="otherY" min="0" inputmode="numeric" data-ph="years">
+          <input type="number" name="otherM" min="0" max="11" inputmode="numeric" data-ph="months">
+        </div>
+        <label for="sick"><span data-i="sick"></span> <small data-i="sick_hint"></small></label>
+        <input type="number" id="sick" name="sick" min="0" inputmode="numeric" placeholder="0">
+        <label for="survivor" data-i="survivor"></label>
+        <select id="survivor" name="survivor">
+          <option value="none" data-i="sv_none"></option>
+          <option value="partial" data-i="sv_partial"></option>
+          <option value="full" data-i="sv_full"></option>
+        </select>
+        <label class="chk" id="optOutWrap"><input type="checkbox" name="optOut"><span data-i="optout"></span></label>
+      </details>
+
+      <div class="btns">
+        <button type="button" class="b" id="exampleBtn" data-i="example"></button>
+        <button type="button" class="b" id="resetBtn" data-i="reset"></button>
+        <button type="button" class="b primary" id="shareBtn" data-i="share"></button>
+      </div>
+    </form>
+
+    <div class="card" id="result"></div>
+  </div>
+
+  <ul class="notes" id="notes"></ul>
+</div>
+
+<script src="calc.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    zh: {
+      title: '联邦退休金快速计算器 (FERS)',
+      subtitle: '填入入职/退休日期、出生日期和 High-3，立刻估算你的 pension',
+      category: '员工类别',
+      cat_regular: '普通联邦员工（Regular FERS · 1% / 1.1%）',
+      cat_leo: '执法人员 LEO（含 Border Patrol · 1.7%）',
+      cat_cbpo: 'CBP Officer（CBPO · 2008-07-06 起 1.7%）',
+      start: '入职日期', end: '退休日期', birth: '出生日期', birth_hint: '（用于算退休时年龄和 MRA）',
+      high3: 'High-3 平均年薪（$）', high3_hint: '（最高连续 3 年的基本工资 + locality）',
+      advanced: '更多选项（可选）',
+      other: '其他可计入工龄（已 buyback 的军龄 / 其他联邦工作）',
+      years: '年', months: '个月',
+      sick: '未用病假（小时）', sick_hint: '（只加到计算中，不算退休资格）',
+      survivor: '配偶遗属年金 Survivor benefit',
+      sv_none: '不选', sv_partial: '部分（年金 -5%）', sv_full: '全额（年金 -10%）',
+      optout: '我当年选择了 opt-out（不参加 CBPO 增强退休计划）',
+      example: '填入示例', reset: '清空', share: '复制分享链接', copied: '✅ 已复制',
+      empty: '👈 填好左边 4 项，结果会立即显示在这里',
+      err_order: '退休日期必须晚于入职日期',
+      annual: '估算年退休金（税前）', monthly: '每月约', ofHigh3: '相当于 High-3 的',
+      age: '退休时年龄', service: '总计算工龄', mra: '你的 MRA',
+      breakdown: '计算明细', col_item: '项目', col_time: '工龄', col_rate: '比例', col_amt: '年金额',
+      seg_regular: '联邦工龄', seg_pre2008: '2008-07-06 之前工龄', seg_lead17: '执法工龄（前 20 年）',
+      seg_over20: '执法工龄（超出 20 年）', seg_extra: '其他工龄 + 病假',
+      basic: '基本年金', reduction: 'MRA+10 提前扣减', survivorCut: '遗属年金扣减', net: '估算年金',
+      fmtYM: function (y, m) { return y + ' 年 ' + m + ' 个月'; },
+      el_special: '✅ 符合执法人员特殊退休条件（50 岁 + 20 年，或任何年龄 + 25 年），无提前扣减。',
+      el_special_failed: '⚠️ 尚未满足执法人员特殊退休条件（50 岁 + 20 年，或 25 年执法工龄），下面按普通 FERS 规则计算。',
+      el_reg62: '✅ 62 岁以上且工龄满 5 年：可立即领取，无扣减。',
+      el_reg62_20: '✅ 62 岁以上且工龄满 20 年：可立即领取，按 1.1% 计算。',
+      el_reg60: '✅ 60 岁 + 20 年工龄：可立即领取，无扣减。',
+      el_regMRA30: '✅ 达到 MRA + 30 年工龄：可立即领取，无扣减。',
+      el_regMRA10: function (p) { return '⚠️ MRA + 10：可以立即领取，但 62 岁前每早 1 年扣 5%（本例扣 ' + p + '%）。推迟领取可以减少扣减。'; },
+      el_deferred: 'ℹ️ 还不能立即领取。可以领延迟年金，62 岁开始领无扣减（以下按 1% 估算）。',
+      el_none: '❌ 工龄不足 5 年，没有年金资格（只能申请退回缴费）。',
+      mand_leo: 'ℹ️ LEO 强制退休年龄通常是 57 岁（满 20 年时）。',
+      mand_cbpo: 'ℹ️ CBPO 强制退休年龄是 60 岁（满 20 年时）。',
+      notes: [
+        '这是估算工具，只适用于 FERS（不含 CSRS），结果是税前、未计 COLA 和健康保险扣款。最终金额以 OPM 为准。',
+        '工龄按 OPM 规则计算：只算整年 + 整月，零头天数不计。病假按 2087 小时 = 1 年换算。',
+        'CBPO：2008-07-06 之前的工龄按 1%，之后的 CBPO 工龄前 20 年按 1.7%，超出部分按 1%（proportional annuity）。',
+        '执法人员/CBPO 特殊退休时，62 岁前通常还能领 FERS Special Retirement Supplement（本工具未计算）。',
+        '军龄需要先完成 deposit（buyback）才能算进去。'
+      ]
+    },
+    en: {
+      title: 'FERS Pension Quick Calculator',
+      subtitle: 'Enter service dates, birth date and High-3 to instantly estimate your pension',
+      category: 'Employee category',
+      cat_regular: 'Regular federal employee (FERS · 1% / 1.1%)',
+      cat_leo: 'Law Enforcement Officer (incl. Border Patrol · 1.7%)',
+      cat_cbpo: 'CBP Officer (CBPO · 1.7% from 2008-07-06)',
+      start: 'Service start date', end: 'Retirement date', birth: 'Date of birth', birth_hint: '(for age & MRA)',
+      high3: 'High-3 average salary ($)', high3_hint: '(highest 3 consecutive years of basic pay + locality)',
+      advanced: 'More options (optional)',
+      other: 'Other creditable service (military buyback / other federal)',
+      years: 'years', months: 'months',
+      sick: 'Unused sick leave (hours)', sick_hint: '(computation only, not eligibility)',
+      survivor: 'Spousal survivor benefit',
+      sv_none: 'None', sv_partial: 'Partial (−5%)', sv_full: 'Full (−10%)',
+      optout: 'I opted out of CBPO enhanced coverage',
+      example: 'Load example', reset: 'Clear', share: 'Copy share link', copied: '✅ Copied',
+      empty: '👈 Fill in the 4 fields and your result appears here instantly',
+      err_order: 'Retirement date must be after start date',
+      annual: 'Estimated annual pension (gross)', monthly: 'Monthly ≈', ofHigh3: 'of High-3',
+      age: 'Age at retirement', service: 'Total service', mra: 'Your MRA',
+      breakdown: 'Breakdown', col_item: 'Item', col_time: 'Service', col_rate: 'Rate', col_amt: 'Annual',
+      seg_regular: 'Federal service', seg_pre2008: 'Service before 2008-07-06', seg_lead17: 'LE service (first 20 yrs)',
+      seg_over20: 'LE service (over 20 yrs)', seg_extra: 'Other service + sick leave',
+      basic: 'Basic annuity', reduction: 'MRA+10 reduction', survivorCut: 'Survivor benefit cost', net: 'Estimated pension',
+      fmtYM: function (y, m) { return y + ' yr ' + m + ' mo'; },
+      el_special: '✅ Eligible for LEO/CBPO special retirement (age 50 + 20 yrs, or any age + 25 yrs). No reduction.',
+      el_special_failed: '⚠️ Not yet eligible for special retirement (50 + 20, or 25 yrs). Calculated under regular FERS rules below.',
+      el_reg62: '✅ Age 62+ with 5+ years: immediate, unreduced.',
+      el_reg62_20: '✅ Age 62+ with 20+ years: immediate, computed at 1.1%.',
+      el_reg60: '✅ Age 60 + 20 years: immediate, unreduced.',
+      el_regMRA30: '✅ MRA + 30 years: immediate, unreduced.',
+      el_regMRA10: function (p) { return '⚠️ MRA + 10: immediate but reduced 5% per year under 62 (here ' + p + '%). Postponing reduces the penalty.'; },
+      el_deferred: 'ℹ️ Not eligible for an immediate annuity. A deferred annuity is payable unreduced at 62 (estimated at 1%).',
+      el_none: 'ℹ️ Less than 5 years of service: no annuity (refund of contributions only).',
+      mand_leo: 'ℹ️ LEO mandatory retirement age is generally 57 (with 20 years).',
+      mand_cbpo: 'ℹ️ CBPO mandatory retirement age is 60 (with 20 years).',
+      notes: [
+        'Estimate only, FERS only (not CSRS). Gross amount before taxes, FEHB and COLA. OPM makes the final determination.',
+        'Service is counted in full years and months; extra days are dropped. Sick leave: 2087 hours = 1 year.',
+        'CBPO: service before 2008-07-06 at 1%; CBPO service on/after that date at 1.7% for the first 20 years, 1% beyond (proportional annuity).',
+        'LEO/CBPO special retirees under 62 usually also get the FERS Special Retirement Supplement (not included).',
+        'Military service counts only after the deposit (buyback) is paid.'
+      ]
+    }
+  };
+
+  var lang = localStorage.getItem('fers_lang') || 'zh';
+  var form = document.getElementById('form');
+  var result = document.getElementById('result');
+  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+  function t(k) { return T[lang][k]; }
+  function ym(months) { return t('fmtYM')(Math.floor(months / 12), months % 12); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i')); });
+    document.querySelectorAll('[data-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-ph')); });
+    document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+    document.getElementById('notes').innerHTML = t('notes').map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+    render();
+  }
+
+  function readForm() {
+    var f = form.elements;
+    return {
+      category: form.querySelector('input[name=category]:checked').value,
+      start: f.start.value, end: f.end.value, birth: f.birth.value, high3: f.high3.value,
+      otherMonths: (Number(f.otherY.value) || 0) * 12 + (Number(f.otherM.value) || 0),
+      otherY: f.otherY.value, otherM: f.otherM.value,
+      sickHours: f.sick.value, survivor: f.survivor.value, optOut: f.optOut.checked
+    };
+  }
+
+  function render() {
+    var input = readForm();
+    form.querySelectorAll('.cat').forEach(function (c) { c.classList.toggle('on', c.querySelector('input').checked); });
+    document.getElementById('optOutWrap').style.display = input.category === 'cbpo' ? 'flex' : 'none';
+
+    var r = FersCalc.calculate(input);
+    if (!r.ok) {
+      result.innerHTML = r.errors.indexOf('order') >= 0
+        ? '<div class="msg bad">' + esc(t('err_order')) + '</div>'
+        : '<div class="empty">' + esc(t('empty')) + '</div>';
+      return;
+    }
+
+    var e = r.eligibility, msgs = [];
+    if (e.specialFailed) msgs.push(['warn', t('el_special_failed')]);
+    if (e.code === 'special') msgs.push(['ok', t('el_special')]);
+    else if (e.code === 'reg62') msgs.push(['ok', r.segments[0].rate === 1.1 ? t('el_reg62_20') : t('el_reg62')]);
+    else if (e.code === 'regMRA10') msgs.push(['warn', t('el_regMRA10')(r.reductionPct.toFixed(1))]);
+    else if (e.code === 'deferred') msgs.push(['info', t('el_deferred')]);
+    else if (e.code === 'none') msgs.push(['bad', t('el_none')]);
+    else msgs.push(['ok', t('el_' + e.code)]);
+    if (r.category === 'leo') msgs.push(['info', t('mand_leo')]);
+    if (r.category === 'cbpo' && !input.optOut) msgs.push(['info', t('mand_cbpo')]);
+
+    var rows = r.segments.map(function (s) {
+      return '<tr><td>' + esc(t('seg_' + s.key)) + '</td><td>' + esc(ym(s.months)) + '</td><td>' + s.rate.toFixed(1) +
+             '%</td><td>' + money.format(s.amount) + '</td></tr>';
+    }).join('');
+    var showSub = r.reduction > 0 || r.survivorCut > 0;
+    if (showSub) rows += '<tr><td colspan="3"><b>' + esc(t('basic')) + '</b></td><td><b>' + money.format(r.basic) + '</b></td></tr>';
+    if (r.reduction > 0) rows += '<tr class="minus"><td colspan="2">' + esc(t('reduction')) + '</td><td>−' + r.reductionPct.toFixed(1) + '%</td><td>−' + money.format(r.reduction) + '</td></tr>';
+    if (r.survivorCut > 0) rows += '<tr class="minus"><td colspan="2">' + esc(t('survivorCut')) + '</td><td>−' + r.survivorPct + '%</td><td>−' + money.format(r.survivorCut) + '</td></tr>';
+    rows += '<tr class="total"><td colspan="3">' + esc(t('net')) + '</td><td>' + money.format(r.annual) + '</td></tr>';
+
+    result.innerHTML =
+      '<div class="big"><div class="lbl">' + esc(t('annual')) + '</div>' +
+      '<div class="amt">' + money.format(r.annual) + '</div>' +
+      '<div class="sub">' + esc(t('monthly')) + ' <b>' + money.format(r.monthly) + '</b> · ' +
+      esc(t('ofHigh3')) + ' ' + r.pctOfHigh3.toFixed(1) + '%</div></div>' +
+      '<div class="stats">' +
+        '<div class="stat"><div class="k">' + esc(t('age')) + '</div><div class="v">' + esc(ym(r.ageMonths)) + '</div></div>' +
+        '<div class="stat"><div class="k">' + esc(t('service')) + '</div><div class="v">' + esc(ym(r.totalMonths)) + '</div></div>' +
+        '<div class="stat"><div class="k">' + esc(t('mra')) + '</div><div class="v">' + esc(ym(r.mraMonths)) + '</div></div>' +
+      '</div>' +
+      msgs.map(function (m) { return '<div class="msg ' + m[0] + '">' + esc(m[1]) + '</div>'; }).join('') +
+      '<h3>' + esc(t('breakdown')) + '</h3>' +
+      '<table><tr><th>' + esc(t('col_item')) + '</th><th>' + esc(t('col_time')) + '</th><th>' + esc(t('col_rate')) +
+      '</th><th>' + esc(t('col_amt')) + '</th></tr>' + rows + '</table>';
+  }
+
+  // --- share link via URL hash ---
+  var FIELDS = ['category', 'start', 'end', 'birth', 'high3', 'otherY', 'otherM', 'sick', 'survivor', 'optOut'];
+  function toHash() {
+    var i = readForm(), p = new URLSearchParams();
+    p.set('category', i.category);
+    ['start', 'end', 'birth', 'high3', 'otherY', 'otherM', 'survivor'].forEach(function (k) { if (i[k]) p.set(k, i[k]); });
+    if (i.sickHours) p.set('sick', i.sickHours);
+    if (i.optOut) p.set('optOut', '1');
+    return p.toString();
+  }
+  function fromParams(p) {
+    FIELDS.forEach(function (k) {
+      var v = p.get(k);
+      if (v === null) return;
+      if (k === 'category') { var r = form.querySelector('input[name=category][value="' + v + '"]'); if (r) r.checked = true; }
+      else if (k === 'optOut') form.elements.optOut.checked = v === '1';
+      else form.elements[k].value = v;
+    });
+    if (p.get('otherY') || p.get('otherM') || p.get('sick') || p.get('optOut') || (p.get('survivor') && p.get('survivor') !== 'none'))
+      document.getElementById('adv').open = true;
+  }
+
+  form.addEventListener('input', function () { history.replaceState(null, '', '#' + toHash()); render(); });
+  form.addEventListener('change', function () { history.replaceState(null, '', '#' + toHash()); render(); });
+  document.getElementById('langBtn').onclick = function () { lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('fers_lang', lang); applyLang(); };
+  document.getElementById('exampleBtn').onclick = function () {
+    form.reset();
+    fromParams(new URLSearchParams('category=cbpo&start=2005-03-01&end=2030-03-01&birth=1978-05-10&high3=120000'));
+    history.replaceState(null, '', '#' + toHash()); render();
+  };
+  document.getElementById('resetBtn').onclick = function () { form.reset(); history.replaceState(null, '', location.pathname); render(); };
+  document.getElementById('shareBtn').onclick = function () {
+    var btn = this, url = location.href.split('#')[0] + '#' + toHash();
+    var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('share'); }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt('', url); });
+    else prompt('', url);
+  };
+
+  if (location.hash.length > 1) fromParams(new URLSearchParams(location.hash.slice(1)));
+  applyLang();
+})();
+</script>
+</body>
+</html>
