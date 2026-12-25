@@ -2,7 +2,14 @@
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FERS Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>FERS Pension Calculator · 联邦退休金计算器</title>
 <style>
   :root { --bg:#0f172a; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
@@ -154,7 +161,8 @@
       mand_leo: 'ℹ️ LEO 强制退休年龄通常是 57 岁（满 20 年时）。',
       mand_cbpo: 'ℹ️ CBPO 强制退休年龄是 60 岁（满 20 年时）。',
       notes: [
-        '这是估算工具，只适用于 FERS（不含 CSRS），结果是税前、未计 COLA 和健康保险扣款。最终金额以 OPM 为准。',
+        '独立个人估算工具，与美国政府、OPM、CBP 或 DHS 无任何关联；所有计算均在本地浏览器完成，不上传任何数据。',
+        '只适用于 FERS（不含 CSRS），结果是税前、未计 COLA 和健康保险扣款。最终金额以 OPM 为准。',
         '工龄按 OPM 规则计算：只算整年 + 整月，零头天数不计。病假按 2087 小时 = 1 年换算。',
         'CBPO：2008-07-06 之前的工龄按 1%，之后的 CBPO 工龄前 20 年按 1.7%，超出部分按 1%（proportional annuity）。',
         '执法人员/CBPO 特殊退休时，62 岁前通常还能领 FERS Special Retirement Supplement（本工具未计算）。',
@@ -199,6 +207,7 @@
       mand_leo: 'ℹ️ LEO mandatory retirement age is generally 57 (with 20 years).',
       mand_cbpo: 'ℹ️ CBPO mandatory retirement age is 60 (with 20 years).',
       notes: [
+        'Independent tool — not affiliated with the U.S. Government, OPM, CBP, or DHS. All math runs locally in your browser; nothing is uploaded.',
         'Estimate only, FERS only (not CSRS). Gross amount before taxes, FEHB and COLA. OPM makes the final determination.',
         'Service is counted in full years and months; extra days are dropped. Sick leave: 2087 hours = 1 year.',
         'CBPO: service before 2008-07-06 at 1%; CBPO service on/after that date at 1.7% for the first 20 years, 1% beyond (proportional annuity).',
@@ -327,6 +336,9 @@
 
   if (location.hash.length > 1) fromParams(new URLSearchParams(location.hash.slice(1)));
   applyLang();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
 })();
 </script>
 </body>
